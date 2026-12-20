@@ -1,0 +1,24 @@
+   Compiling linked_list_r4l v0.3.0
+   Compiling axsched v0.3.1
+    Finished `release` profile [optimized] target(s) in 0.77s
+     Running unittests src/lib.rs (target/release/build/axsched/e7c35bacbde80985/out/axsched-e7c35bacbde80985)
+
+running 9 tests
+test tests::cfs::test_sched ... ok
+test tests::fifo::test_sched ... ok
+test tests::rr::test_sched ... ok
+test tests::rr::bench_remove ... ok
+test tests::fifo::bench_remove ... ok
+test tests::cfs::bench_remove ... ok
+test tests::fifo::bench_yield ... ok
+test tests::rr::bench_yield ... ok
+test tests::cfs::bench_yield ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+   Doc-tests axsched
+
+running 1 test
+test src/lib.rs - (line 22) ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s

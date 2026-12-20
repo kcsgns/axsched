@@ -1,0 +1,4 @@
+median ns/yield (8 tasks, 9 x 500000 iterations)
+FIFO 5.22
+RR2 6.52
+Dynamic6 4.33

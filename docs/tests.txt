@@ -1,0 +1,36 @@
+   Compiling axsched v0.3.1
+    Finished `release` profile [optimized] target(s) in 0.38s
+     Running unittests src/lib.rs (target/release/build/axsched/e7c35bacbde80985/out/axsched-e7c35bacbde80985)
+
+running 13 tests
+test tests::cfs::test_sched ... ok
+test tests::dynamic_preemption_yield_and_removal ... ok
+test tests::dynamic_minimum_one_tick ... ok
+test tests::fifo::test_sched ... ok
+test tests::fifo_ticks_do_not_preempt ... ok
+test tests::fixed_rr_expires_and_resets ... ok
+test tests::fifo::bench_remove ... ok
+test tests::rr::test_sched ... ok
+test tests::rr::bench_remove ... ok
+test tests::cfs::bench_remove ... ok
+test tests::fifo::bench_yield ... ok
+test tests::rr::bench_yield ... ok
+test tests::cfs::bench_yield ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+   Doc-tests axsched
+
+running 1 test
+test src/lib.rs - (line 26) ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+   Compiling axsched v0.3.1
+    Finished `release` profile [optimized] target(s) in 0.24s
+     Running unittests examples/compare.rs (target/release/build/axsched/8a7930b85014d9f7/out/compare-8a7930b85014d9f7)
+
+running 1 test
+test demo_trace_and_totals ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

@@ -1,0 +1,227 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 0e41082..ac0ae18 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -853,8 +853,6 @@ dependencies = [
+ [[package]]
+ name = "axsched"
+ version = "0.3.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "cad6b7b0b8d9ad1d52a834d8b7721114413da8cf3430af928b1c8651f911287a"
+ dependencies = [
+  "linked_list_r4l",
+ ]
+@@ -1984,6 +1982,14 @@ version = "0.0.7"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "e6e36312fb5ddc10d08ecdc65187402baba4ac34585cb9d1b78522ae2358d890"
+ 
++[[package]]
++name = "schedlab"
++version = "0.1.0"
++dependencies = [
++ "axstd",
++ "axtask",
++]
++
+ [[package]]
+ name = "scopeguard"
+ version = "1.2.0"
+diff --git a/Cargo.toml b/Cargo.toml
+index 650f618..3fc208e 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -26,6 +26,7 @@ members = [
+     "ulib/axlibc",
+ 
+     "examples/helloworld",
++    "examples/schedlab",
+     "examples/helloworld-myplat",
+     "examples/httpclient",
+     "examples/httpserver",
+diff --git a/modules/axtask/Cargo.toml b/modules/axtask/Cargo.toml
+index 29f0c9f..dda5887 100644
+--- a/modules/axtask/Cargo.toml
++++ b/modules/axtask/Cargo.toml
+@@ -30,6 +30,8 @@ smp = ["kspin/smp"]
+ 
+ sched-fifo = ["multitask"]
+ sched-rr = ["multitask", "preempt"]
++lab-trace = ["multitask", "irq"]
++lab-dynamic = ["sched-rr", "lab-trace"]
+ sched-cfs = ["multitask", "preempt"]
+ 
+ test = ["percpu?/sp-naive"]
+@@ -47,7 +49,7 @@ timer_list = { version = "0.1", optional = true }
+ kernel_guard = { version = "0.2", optional = true }
+ crate_interface = { version = "0.3", optional = true }
+ cpumask = { version = "0.1", optional = true }
+-axsched = { version = "0.3", optional = true }
++axsched = { path = "../../../axsched", optional = true }
+ 
+ [dev-dependencies]
+ axhal = { workspace = true, features = ["fp-simd"] }
+diff --git a/modules/axtask/src/api.rs b/modules/axtask/src/api.rs
+index be01e16..61550cf 100644
+--- a/modules/axtask/src/api.rs
++++ b/modules/axtask/src/api.rs
+@@ -20,8 +20,11 @@ pub type AxTaskRef = Arc<AxTask>;
+ pub type AxCpuMask = cpumask::CpuMask<{ axconfig::plat::MAX_CPU_NUM }>;
+ 
+ cfg_if::cfg_if! {
+-    if #[cfg(feature = "sched-rr")] {
+-        const MAX_TIME_SLICE: usize = 5;
++    if #[cfg(feature = "lab-dynamic")] {
++        pub(crate) type AxTask = axsched::RRTask<TaskInner, 6>;
++        pub(crate) type Scheduler = axsched::DynamicRRScheduler<TaskInner, 6>;
++    } else if #[cfg(feature = "sched-rr")] {
++        const MAX_TIME_SLICE: usize = if cfg!(feature = "lab-trace") { 2 } else { 5 };
+         pub(crate) type AxTask = axsched::RRTask<TaskInner, MAX_TIME_SLICE>;
+         pub(crate) type Scheduler = axsched::RRScheduler<TaskInner, MAX_TIME_SLICE>;
+     } else if #[cfg(feature = "sched-cfs")] {
+diff --git a/modules/axtask/src/lib.rs b/modules/axtask/src/lib.rs
+index c765a9d..04a101b 100644
+--- a/modules/axtask/src/lib.rs
++++ b/modules/axtask/src/lib.rs
+@@ -56,3 +56,6 @@ cfg_if::cfg_if! {
+         pub use self::api_s::{sleep, sleep_until, yield_now};
+     }
+ }
++
++#[cfg(feature = "lab-trace")]
++pub mod lab;
+diff --git a/modules/axtask/src/run_queue.rs b/modules/axtask/src/run_queue.rs
+index d19452a..561ba80 100644
+--- a/modules/axtask/src/run_queue.rs
++++ b/modules/axtask/src/run_queue.rs
+@@ -275,6 +275,8 @@ impl<G: BaseGuard> CurrentRunQueueRef<'_, G> {
+     #[cfg(feature = "irq")]
+     pub fn scheduler_timer_tick(&mut self) {
+         let curr = &self.current_task;
++        #[cfg(feature = "lab-trace")]
++        crate::lab::tick(curr.name());
+         if !curr.is_idle() && self.inner.scheduler.lock().task_tick(curr.as_task_ref()) {
+             #[cfg(feature = "preempt")]
+             curr.set_preempt_pending(true);
+@@ -544,6 +546,15 @@ impl AxRunQueue {
+             return;
+         }
+ 
++        #[cfg(feature = "lab-trace")]
++        {
++            #[cfg(feature = "sched-rr")]
++            let slice = next_task.time_slice() as usize;
++            #[cfg(not(feature = "sched-rr"))]
++            let slice = 0;
++            crate::lab::dispatch(next_task.name(), slice);
++        }
++
+         // Claim the task as running, we do this before switching to it
+         // such that any running task will have this set.
+         #[cfg(feature = "smp")]
+diff --git a/examples/schedlab/Cargo.toml b/examples/schedlab/Cargo.toml
+new file mode 100644
+index 0000000..8e74c00
+--- /dev/null
++++ b/examples/schedlab/Cargo.toml
+@@ -0,0 +1,13 @@
++[package]
++name = "schedlab"
++version = "0.1.0"
++edition.workspace = true
++
++[features]
++fifo = ["axstd/sched-fifo"]
++rr = ["axstd/sched-rr"]
++dynamic = ["rr", "axtask/lab-dynamic"]
++
++[dependencies]
++axstd = { workspace = true, features = ["defplat", "log-level-info", "multitask", "irq"] }
++axtask = { workspace = true, features = ["lab-trace"] }
+diff --git a/examples/schedlab/src/main.rs b/examples/schedlab/src/main.rs
+new file mode 100644
+index 0000000..da1f571
+--- /dev/null
++++ b/examples/schedlab/src/main.rs
+@@ -0,0 +1,48 @@
++#![no_std]
++#![no_main]
++
++extern crate alloc;
++
++use alloc::string::String;
++use axstd::{println, thread};
++use axtask::lab::{DISPATCH, TICKS, TRACE};
++use core::sync::atomic::{AtomicUsize, Ordering::Relaxed};
++
++fn decode(buf: &[AtomicUsize]) -> String {
++    buf.iter()
++        .map(|v| v.load(Relaxed))
++        .take_while(|&v| v != 0)
++        .map(|v| (b'A' + v as u8 - 1) as char)
++        .collect()
++}
++
++#[unsafe(no_mangle)]
++fn main() {
++    let jobs = [(0, "A", 13), (1, "B", 9), (2, "C", 3)];
++    let handles = jobs.map(|(i, name, target)| {
++        thread::Builder::new()
++            .name(name.into())
++            .spawn(move || {
++                while TICKS[i].load(Relaxed) < target {
++                    core::hint::spin_loop();
++                }
++            })
++            .unwrap()
++    });
++    for h in handles {
++        h.join().unwrap();
++    }
++    let trace = decode(&TRACE);
++    println!("LAB ticks={}", trace);
++    let dispatch = decode(&DISPATCH);
++    println!("LAB dispatch={}", dispatch);
++    let slices: String = axtask::lab::SLICES[..dispatch.len()]
++        .iter()
++        .map(|v| (b'0' + v.load(Relaxed) as u8) as char)
++        .collect();
++    println!("LAB slices={}", slices);
++    for (i, _, target) in jobs {
++        assert_eq!(TICKS[i].load(Relaxed), target);
++    }
++    println!("LAB PASS");
++}
+diff --git a/modules/axtask/src/lab.rs b/modules/axtask/src/lab.rs
+new file mode 100644
+index 0000000..118f391
+--- /dev/null
++++ b/modules/axtask/src/lab.rs
+@@ -0,0 +1,28 @@
++//! Single-CPU observations. Keep serial I/O outside the timer interrupt.
++use core::sync::atomic::{AtomicUsize, Ordering::Relaxed};
++
++pub static TICKS: [AtomicUsize; 3] = [const { AtomicUsize::new(0) }; 3];
++pub static TRACE: [AtomicUsize; 64] = [const { AtomicUsize::new(0) }; 64];
++pub static DISPATCH: [AtomicUsize; 64] = [const { AtomicUsize::new(0) }; 64];
++pub static SLICES: [AtomicUsize; 64] = [const { AtomicUsize::new(0) }; 64];
++static N: AtomicUsize = AtomicUsize::new(0);
++static D: AtomicUsize = AtomicUsize::new(0);
++
++fn index(name: &str) -> Option<usize> {
++    ["A", "B", "C"].iter().position(|&s| name == s)
++}
++
++pub(crate) fn tick(name: &str) {
++    if let Some(i) = index(name) {
++        TRACE[N.fetch_add(1, Relaxed)].store(i + 1, Relaxed);
++        TICKS[i].fetch_add(1, Relaxed);
++    }
++}
++
++pub(crate) fn dispatch(name: &str, slice: usize) {
++    if let Some(i) = index(name) {
++        let pos = D.fetch_add(1, Relaxed);
++        DISPATCH[pos].store(i + 1, Relaxed);
++        SLICES[pos].store(slice, Relaxed);
++    }
++}

@@ -12,7 +12,7 @@ extern crate alloc;
 
 pub use cfs::{CFSTask, CFScheduler};
 pub use fifo::{FifoScheduler, FifoTask};
-pub use round_robin::{RRScheduler, RRTask};
+pub use round_robin::{DynamicRRScheduler, RRScheduler, RRTask};
 
 /// The base scheduler trait that all schedulers should implement.
 ///

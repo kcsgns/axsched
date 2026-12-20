@@ -1,0 +1,100 @@
+
+OpenSBI v1.3
+   ____                    _____ ____ _____
+  / __ \                  / ____|  _ \_   _|
+ | |  | |_ __   ___ _ __ | (___ | |_) || |
+ | |  | | '_ \ / _ \ '_ \ \___ \|  _ < | |
+ | |__| | |_) |  __/ | | |____) | |_) || |_
+  \____/| .__/ \___|_| |_|_____/|___/_____|
+        | |
+        |_|
+
+Platform Name             : riscv-virtio,qemu
+Platform Features         : medeleg
+Platform HART Count       : 1
+Platform IPI Device       : aclint-mswi
+Platform Timer Device     : aclint-mtimer @ 10000000Hz
+Platform Console Device   : uart8250
+Platform HSM Device       : ---
+Platform PMU Device       : ---
+Platform Reboot Device    : sifive_test
+Platform Shutdown Device  : sifive_test
+Platform Suspend Device   : ---
+Platform CPPC Device      : ---
+Firmware Base             : 0x80000000
+Firmware Size             : 322 KB
+Firmware RW Offset        : 0x40000
+Firmware RW Size          : 66 KB
+Firmware Heap Offset      : 0x48000
+Firmware Heap Size        : 34 KB (total), 2 KB (reserved), 9 KB (used), 22 KB (free)
+Firmware Scratch Size     : 4096 B (total), 760 B (used), 3336 B (free)
+Runtime SBI Version       : 1.0
+
+Domain0 Name              : root
+Domain0 Boot HART         : 0
+Domain0 HARTs             : 0*
+Domain0 Region00          : 0x0000000002000000-0x000000000200ffff M: (I,R,W) S/U: ()
+Domain0 Region01          : 0x0000000080040000-0x000000008005ffff M: (R,W) S/U: ()
+Domain0 Region02          : 0x0000000080000000-0x000000008003ffff M: (R,X) S/U: ()
+Domain0 Region03          : 0x0000000000000000-0xffffffffffffffff M: (R,W,X) S/U: (R,W,X)
+Domain0 Next Address      : 0x0000000080200000
+Domain0 Next Arg1         : 0x0000000087e00000
+Domain0 Next Mode         : S-mode
+Domain0 SysReset          : yes
+Domain0 SysSuspend        : yes
+
+Boot HART ID              : 0
+Boot HART Domain          : root
+Boot HART Priv Version    : v1.12
+Boot HART Base ISA        : rv64imafdch
+Boot HART ISA Extensions  : time,sstc
+Boot HART PMP Count       : 16
+Boot HART PMP Granularity : 4
+Boot HART PMP Address Bits: 54
+Boot HART MHPM Count      : 16
+Boot HART MIDELEG         : 0x0000000000001666
+Boot HART MEDELEG         : 0x0000000000f0b509
+
+       d8888                            .d88888b.   .d8888b.
+      d88888                           d88P" "Y88b d88P  Y88b
+     d88P888                           888     888 Y88b.
+    d88P 888 888d888  .d8888b  .d88b.  888     888  "Y888b.
+   d88P  888 888P"   d88P"    d8P  Y8b 888     888     "Y88b.
+  d88P   888 888     888      88888888 888     888       "888
+ d8888888888 888     Y88b.    Y8b.     Y88b. .d88P Y88b  d88P
+d88P     888 888      "Y8888P  "Y8888   "Y88888P"   "Y8888P"
+
+arch = riscv64
+platform = riscv64-qemu-virt
+target = riscv64gc-unknown-none-elf
+build_mode = release
+log_level = info
+
+[  0.021300 0 axruntime:134] Logging is enabled.
+[  0.021884 0 axruntime:135] Primary CPU 0 started, arg = 0x87e00000.
+[  0.022461 0 axruntime:138] Found physcial memory regions:
+[  0.022647 0 axruntime:140]   [PA:0x101000, PA:0x102000) mmio (READ | WRITE | DEVICE | RESERVED)
+[  0.022957 0 axruntime:140]   [PA:0xc000000, PA:0xc210000) mmio (READ | WRITE | DEVICE | RESERVED)
+[  0.023120 0 axruntime:140]   [PA:0x10000000, PA:0x10001000) mmio (READ | WRITE | DEVICE | RESERVED)
+[  0.023280 0 axruntime:140]   [PA:0x10001000, PA:0x10009000) mmio (READ | WRITE | DEVICE | RESERVED)
+[  0.023439 0 axruntime:140]   [PA:0x30000000, PA:0x40000000) mmio (READ | WRITE | DEVICE | RESERVED)
+[  0.023598 0 axruntime:140]   [PA:0x40000000, PA:0x80000000) mmio (READ | WRITE | DEVICE | RESERVED)
+[  0.023809 0 axruntime:140]   [PA:0x80200000, PA:0x8020f000) .text (READ | EXECUTE | RESERVED)
+[  0.024016 0 axruntime:140]   [PA:0x8020f000, PA:0x80215000) .rodata (READ | RESERVED)
+[  0.024155 0 axruntime:140]   [PA:0x80215000, PA:0x80218000) .data .tdata .tbss .percpu (READ | WRITE | RESERVED)
+[  0.024418 0 axruntime:140]   [PA:0x80218000, PA:0x80258000) boot stack (READ | WRITE | RESERVED)
+[  0.024572 0 axruntime:140]   [PA:0x80258000, PA:0x80260000) .bss (READ | WRITE | RESERVED)
+[  0.024724 0 axruntime:140]   [PA:0x80260000, PA:0x88000000) free memory (READ | WRITE | FREE)
+[  0.024909 0 axruntime:215] Initialize global memory allocator...
+[  0.025100 0 axruntime:216]   use TLSF allocator.
+[  0.026073 0 axruntime:155] Initialize platform devices...
+smp = 1
+[  0.026287 0 axtask::api:76] Initialize scheduling...
+[  0.027068 0 axtask::api:86]   use FIFO scheduler.
+[  0.027204 0 axruntime:181] Initialize interrupt handlers...
+[  0.027596 0 axruntime:193] Primary CPU 0 init OK.
+LAB ticks=AAAAAAAAAAAAABBBBBBBBBCCC
+LAB dispatch=ABC
+LAB slices=000
+LAB PASS
+[  0.278812 0:2 axplat_riscv64_qemu_virt::power:28] Shutting down...

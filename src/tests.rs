@@ -82,3 +82,80 @@ macro_rules! def_test_sched {
 def_test_sched!(fifo, FifoScheduler::<usize>, FifoTask::<usize>);
 def_test_sched!(rr, RRScheduler::<usize, 5>, RRTask::<usize, 5>);
 def_test_sched!(cfs, CFScheduler::<usize>, CFSTask::<usize>);
+
+use crate::*;
+use alloc::sync::Arc;
+
+#[test]
+fn fifo_ticks_do_not_preempt() {
+    let mut s = FifoScheduler::new();
+    assert!(s.pick_next_task().is_none());
+    s.add_task(Arc::new(FifoTask::new(1)));
+    s.add_task(Arc::new(FifoTask::new(2)));
+    let a = s.pick_next_task().unwrap();
+    for _ in 0..10 {
+        assert!(!s.task_tick(&a));
+    }
+    s.put_prev_task(a, false);
+    assert_eq!(*s.pick_next_task().unwrap().inner(), 2);
+}
+
+fn check_slice<S: BaseScheduler>(s: &mut S, task: &S::SchedItem, ticks: usize) {
+    for i in 1..=ticks {
+        assert_eq!(s.task_tick(task), i == ticks);
+    }
+}
+
+#[test]
+fn fixed_rr_expires_and_resets() {
+    let mut s = RRScheduler::<_, 2>::new();
+    s.add_task(Arc::new(RRTask::new(1)));
+    s.add_task(Arc::new(RRTask::new(2)));
+    let a = s.pick_next_task().unwrap();
+    check_slice(&mut s, &a, 2);
+    s.put_prev_task(a, true);
+    assert_eq!(*s.pick_next_task().unwrap().inner(), 2);
+    let a = s.pick_next_task().unwrap();
+    check_slice(&mut s, &a, 2);
+}
+
+#[test]
+fn dynamic_preemption_yield_and_removal() {
+    let mut s = DynamicRRScheduler::<_, 5>::new();
+    assert!(s.pick_next_task().is_none());
+    let b = Arc::new(RRTask::new(2));
+    s.add_task(Arc::new(RRTask::new(1)));
+    s.add_task(b.clone());
+    let a = s.pick_next_task().unwrap();
+    assert!(!s.task_tick(&a)); // ceil(5/2) - 1 = 2
+    s.put_prev_task(a, true);
+    let a = s.pick_next_task().unwrap();
+    assert_eq!(*a.inner(), 1);
+    check_slice(&mut s, &a, 2);
+    s.put_prev_task(a, true);
+    let next = s.pick_next_task().unwrap();
+    assert!(Arc::ptr_eq(&b, &next));
+    assert!(!s.task_tick(&next));
+    s.put_prev_task(next, false);
+    let a = s.pick_next_task().unwrap();
+    assert_eq!(*a.inner(), 1);
+    s.put_prev_task(a.clone(), false);
+    s.remove_task(&a).unwrap();
+    let next = s.pick_next_task().unwrap();
+    check_slice(&mut s, &next, 5);
+    assert!(s.pick_next_task().is_none());
+}
+
+#[test]
+fn dynamic_minimum_one_tick() {
+    let mut s = DynamicRRScheduler::<_, 2>::new();
+    for id in 0..3 {
+        s.add_task(Arc::new(RRTask::new(id)));
+    }
+    for id in 0..9 {
+        let t = s.pick_next_task().unwrap();
+        assert_eq!(*t.inner(), id % 3);
+        check_slice(&mut s, &t, 1);
+        s.put_prev_task(t, true);
+    }
+}
