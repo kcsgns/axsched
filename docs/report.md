@@ -1,6 +1,6 @@
 # ArceOS 任务调度组件 axsched 分析与动态时间片轮转实验
 
-**操作系统综合实验 · 答辩报告**　[投屏版 PDF](axsched-defense.pdf) · [答辩讲稿与现场演示](defense.md) · [实验源码](../src/round_robin.rs#L132) · [内核日志](../kernel/logs/dynamic.log)
+**操作系统综合实验 · 答辩报告**　[投屏版 PDF](axsched-defense.pdf) · [实验源码](../src/round_robin.rs#L132) · [内核日志](../kernel/logs/dynamic.log)
 
 ## 1. 研究问题与完成情况
 

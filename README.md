@@ -1,6 +1,6 @@
 # axsched
 
-**操作系统综合实验** · [投屏版 PDF](docs/axsched-defense.pdf) · [答辩报告](docs/report.md) · [五分钟讲稿与常见问题](docs/defense.md) · [内核复现](kernel/README.md)
+**操作系统综合实验** · [投屏版 PDF](docs/axsched-defense.pdf) · [答辩报告](docs/report.md) · [内核复现](kernel/README.md)
 
 本仓库在 ArceOS 原有调度器基础上新增 [DynamicRRScheduler](src/round_robin.rs#L132)，按就绪任务数调整时间片。三种策略均已在单核 RISC-V QEMU 中运行。[查看三轮结果](kernel/logs/repeats.txt)
 
